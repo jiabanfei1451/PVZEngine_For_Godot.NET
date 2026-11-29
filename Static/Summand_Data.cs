@@ -157,7 +157,61 @@ public class Summand_Data
     /// <summary>
     /// 权重
     /// </summary>
-    public List<ObjectID> Summand_weight {get;set;} = new();
+    public List<int> Summand_weight {get;set;} = new();
+    /// <summary>
+    /// 获取权重排列
+    /// </summary>
+    /// <returns></returns>
+    public async Task<System.Collections.Generic.Dictionary<List<uint>,List<Save.ObjectID>>> Get_Weight()
+    {
+        List<Save.ObjectID> ObjiDs = new();
+        List<uint> Weight = new();
+        foreach(var D in Summand_IDs)
+        {
+            foreach(var ID in D)
+            {
+                if (!ObjiDs.Contains(ID))
+                {
+                    ObjiDs.Add(ID);
+                    Weight.Add(ID.Weight);
+                }
+            }
+        }
+        bool OK = false;
+        while (!OK)
+        {
+            List<Save.ObjectID> objects = new();
+            int OKNumber = 0;
+            for(uint s = 0; s < (uint)ObjiDs.Count - 1;s++)
+            {
+                if ((uint)ObjiDs.Count >= 2){
+                    Save.ObjectID objectID = null;
+                    if (ObjiDs[(int)s].Weight > ObjiDs[(int)s + 1].Weight)
+                    {
+                        objectID = ObjiDs[(int)s + 1];
+                    }
+                    else
+                    {
+                        OKNumber += 1;
+                        objectID = ObjiDs[(int)s];
+                        DEBUG.Info.Print("检查排序:",OKNumber);
+                    }
+                    objects.Add(objectID);
+                }
+                else
+                {
+                    OK = true;
+                }
+            }
+            if (OKNumber >= ObjiDs.Count - 2)
+            {
+                OK = true;
+            }
+            await Task.Delay(1);
+        }
+        DEBUG.Info.Print("完成权重分配");
+        return new Dictionary<List<uint>, List<Save.ObjectID>>();
+    }
     /// <summary>
     /// 在在场怪物表中移除指定怪物
     /// </summary>

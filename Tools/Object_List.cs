@@ -17,23 +17,25 @@ public partial class Object_List : Node
     /// <summary>
     /// 实例场景
     /// </summary>
+    public Godot.Collections.Array<uint> Object_Weight = new();
     public Godot.Collections.Array<PackedScene> Object_PackedScene = new(){};
     public override void _Ready() {
         base._Ready();
         Get_GlobalNode.object_List = this;
-        add_Object_Packed(ResourceScene.LoadScene("uid://bx78lmkp8si7e"),"MVZ2:Zombies","僵尸");
-        add_Object_Packed(ResourceScene.LoadScene("res://Object/Equipment/Transmitter.tscn"),"MVZ2:Transmitter","发射器");
-        add_Object_Packed(ResourceScene.LoadScene("res://Object/Equipment/Furnace.tscn"),"MVZ2:Furnace","熔炉");
+        add_Object_Packed(ResourceScene.LoadScene("uid://bx78lmkp8si7e"),"MVZ2:Zombies","僵尸",2000);
+        add_Object_Packed(ResourceScene.LoadScene("res://Object/Equipment/Transmitter.tscn"),"MVZ2:Transmitter","发射器",1);
+        add_Object_Packed(ResourceScene.LoadScene("res://Object/Equipment/Furnace.tscn"),"MVZ2:Furnace","熔炉",2);
         add_Object_Packed(ResourceScene.LoadScene("res://Object/Equipment/Obsidian.tscn"),"MVZ2:Obsidian","黑曜石");
         add_Object_Packed(ResourceScene.LoadScene("res://Object/Equipment/Landmine.tscn"),"MVZ2:Landmine","地雷");
         add_Object_Packed(ResourceScene.LoadScene("res://Object/bullet/Arrow/Arrow.tscn"),"MVZ2:Shoot","箭矢");
         add_Object_Packed(ResourceScene.LoadScene("res://Object/Interactive Objects/Red_Stone.tscn"),"MVZ2:Red_Stone","红石");
     }
-    public void add_Object_Packed(PackedScene ObjectScene,String name,String CH_Name = "null")
+    public void add_Object_Packed(PackedScene ObjectScene,String name,String CH_Name = "null",uint Weight = 0)
     {
         Object_CH_Name.Add(CH_Name);
         Object_Name_ID.Add(name);
         Object_PackedScene.Add(ObjectScene);
+        Object_Weight.Add(Weight);
     }
     /// <summary>
     /// 获取场景
