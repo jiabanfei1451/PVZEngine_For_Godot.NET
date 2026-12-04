@@ -15,27 +15,74 @@ public partial class Object_List : Node
     /// </summary>
     public Godot.Collections.Array<String> Object_CH_Name = new(){};
     /// <summary>
-    /// 实例场景
+    /// 权重
     /// </summary>
     public Godot.Collections.Array<uint> Object_Weight = new();
+    /// <summary>
+    /// 价格
+    /// </summary>
+    public Godot.Collections.Array<uint> Object_Price = new();
+    /// <summary>   
+    /// 实例场景
+    /// </summary>
     public Godot.Collections.Array<PackedScene> Object_PackedScene = new(){};
     public override void _Ready() {
         base._Ready();
         Get_GlobalNode.object_List = this;
-        add_Object_Packed(ResourceScene.LoadScene("uid://bx78lmkp8si7e"),"MVZ2:Zombies","僵尸",2000);
-        add_Object_Packed(ResourceScene.LoadScene("res://Object/Equipment/Transmitter.tscn"),"MVZ2:Transmitter","发射器",1);
-        add_Object_Packed(ResourceScene.LoadScene("res://Object/Equipment/Furnace.tscn"),"MVZ2:Furnace","熔炉",2);
-        add_Object_Packed(ResourceScene.LoadScene("res://Object/Equipment/Obsidian.tscn"),"MVZ2:Obsidian","黑曜石");
-        add_Object_Packed(ResourceScene.LoadScene("res://Object/Equipment/Landmine.tscn"),"MVZ2:Landmine","地雷");
-        add_Object_Packed(ResourceScene.LoadScene("res://Object/bullet/Arrow/Arrow.tscn"),"MVZ2:Shoot","箭矢");
-        add_Object_Packed(ResourceScene.LoadScene("res://Object/Interactive Objects/Red_Stone.tscn"),"MVZ2:Red_Stone","红石");
+        add_Object_Packed(new()
+        {
+            ObjectScene = ResourceScene.LoadScene("uid://bx78lmkp8si7e"),
+            name = "MVZ2:Zombies",
+            CH_Name = "僵尸",
+            Weight = 400,
+            Price = 1
+        });
+        add_Object_Packed(new()
+        {
+            ObjectScene = ResourceScene.LoadScene("res://Object/Equipment/Transmitter.tscn"),
+            name = "MVZ2:Transmitter",
+            CH_Name = "发射器",
+            Price = 3,
+            Weight = 600
+        });
+        add_Object_Packed(new()
+        {
+            ObjectScene = ResourceScene.LoadScene("res://Object/Equipment/Furnace.tscn"),
+            name = "MVZ2:Furnace",
+            CH_Name = "熔炉",
+        });
+        add_Object_Packed(new()
+        {
+            ObjectScene = ResourceScene.LoadScene("res://Object/Equipment/Obsidian.tscn"),
+            name = "MVZ2:Obsidian",
+            CH_Name = "黑曜石",
+        });
+        add_Object_Packed(new()
+        {
+            ObjectScene = ResourceScene.LoadScene("res://Object/Equipment/Landmine.tscn"),
+            name = "MVZ2:Landmine",
+            CH_Name = "地雷",
+        });
+        add_Object_Packed(new()
+        {
+            ObjectScene = ResourceScene.LoadScene("res://Object/bullet/Arrow/Arrow.tscn"),
+            name = "MVZ2:Shoot",
+            CH_Name = "箭矢",
+        });
+        add_Object_Packed(new()
+        {
+            ObjectScene = ResourceScene.LoadScene("res://Object/Interactive Objects/Red_Stone.tscn"),
+            name = "MVZ2:Red_Stone",
+            CH_Name = "红石",
+        });
     }
-    public void add_Object_Packed(PackedScene ObjectScene,String name,String CH_Name = "null",uint Weight = 0)
+    public void add_Object_Packed(PVZEngine.Object.ObjectList.ObjectListID objectListID)
     {
-        Object_CH_Name.Add(CH_Name);
-        Object_Name_ID.Add(name);
-        Object_PackedScene.Add(ObjectScene);
-        Object_Weight.Add(Weight);
+        Object_CH_Name.Add(objectListID.CH_Name);
+        Object_Name_ID.Add(objectListID.name);
+        Object_PackedScene.Add(objectListID.ObjectScene);
+        Object_Weight.Add(objectListID.Weight);
+        Object_Price.Add(objectListID.Price);
     }
     /// <summary>
     /// 获取场景
@@ -62,7 +109,61 @@ public partial class Object_List : Node
         }
         return Object_PackedScene[Index];
     }
-    
+    /// <summary>
+    /// 获取索引
+    /// </summary>
+    /// <param name="SaveID">不存在任何索引返回-1</param>
+    /// <returns></returns>
+    public static int Get_Index(ObjectID SaveID)
+    {
+        var d = Get_GlobalNode.object_List;
+        if (!(SaveID is null))
+        {
+            if(d.Object_CH_Name.IndexOf(SaveID.CH_Name) != -1)
+            {
+                return d.Object_CH_Name.IndexOf(SaveID.CH_Name);
+            }
+            if(d.Object_Name_ID.IndexOf(SaveID.CH_Name) != -1)
+            {
+               return d.Object_Name_ID.IndexOf(SaveID.CH_Name); 
+            }
+            if (SaveID.Object_ID > -1 &&SaveID.Object_ID < d.Object_PackedScene.Count)
+            {
+                return SaveID.Object_ID;
+            }
+        }
+        return -1;
+    }
+    /// <summary>
+    /// 获取索引
+    /// </summary>
+    /// <param name="SaveID">不存在任何索引返回-1</param>
+    /// <returns></returns>
+    public static int Get_Index(Save.ObjectID SaveID)
+    {
+        var d = Get_GlobalNode.object_List;
+        if (!(SaveID is null))
+        {
+            if(d.Object_CH_Name.IndexOf(SaveID.CH_Name) != -1)
+            {
+                return d.Object_CH_Name.IndexOf(SaveID.CH_Name);
+            }
+            if(d.Object_Name_ID.IndexOf(SaveID.CH_Name) != -1)
+            {
+               return d.Object_Name_ID.IndexOf(SaveID.CH_Name); 
+            }
+            if (SaveID.Object_ID > -1 &&SaveID.Object_ID < d.Object_PackedScene.Count)
+            {
+                return SaveID.Object_ID;
+            }
+        }
+        return -1;
+    }
+    /// <summary>
+    /// 获取ID
+    /// </summary>
+    /// <param name="Index"></param>
+    /// <returns></returns>
     public static Save.ObjectID Get_ID(PackedScene Index = null)
     {
         int SceneIndex = Get_GlobalNode.object_List.Object_PackedScene.IndexOf(Index);

@@ -6,13 +6,21 @@ using System.Threading.Tasks;
 using Godot;
 using PVZEngine.Static;
 using System;
+using System.Linq;
+using PVZEngine.Module;
 namespace PVZEngine.Data;
 /// <summary>
 /// 生成数据
 /// </summary>
 public class Summand_Data
 {
+    /// <summary>
+    /// 构建版本
+    /// </summary>
     public int VersionBuild {get;set;} = 1;
+    /// <summary>
+    /// 版本号
+    /// </summary>
     public String Version {get;set;} = ProjectSettings.GetSetting("application/config/version").ToString();
     /// <summary>
     /// 生成物体ID
@@ -30,6 +38,10 @@ public class Summand_Data
     /// 当前进攻波标签
     /// </summary>
     public List<WaveTag> WaveTags {get;set;} = new(){};
+    /// <summary>
+    /// 权重数组
+    /// </summary>
+    public List<bool> Weight_Array {get;set;} = new(){};
     /// <summary>
     /// 提前下一波倒计时
     /// </summary>
@@ -143,9 +155,40 @@ public class Summand_Data
     /// </summary>
     public Godot.RandomNumberGenerator random = new();
     /// <summary>
+    /// 重获取权重列表
+    /// </summary>
+    public bool ReGetWeight = true;
+    /// <summary>
+    /// 权重生成
+    /// <para>
+    /// 启用后游戏将会根据权重随机生成怪物
+    /// </para>
+    /// </summary>
+    public bool Weight_Spawn = false;
+    /// <summary>
+    /// 权重列表
+    /// <para>
+    /// 怪物的权重
+    /// </para>
+    /// </summary>
+    public List<uint> Object_weights = new();
+    /// <summary>
+    /// 将要根据权重生成的怪物列表
+    /// </summary>
+    public List<Save.ObjectID> Summand_Weight_Object = new();
+    /// <summary>
+    /// 每个怪物价格
+    /// </summary>
+    public List<uint> Object_Price = new();
+    /// <summary>
     /// 种子
     /// </summary>
     public ulong Seed {get;set;} = 0;
+    /// <summary>
+    /// 余额
+    /// </summary>
+    public uint Balance {get;set;} = 0;
+    public bool CanBuy {get;set;} = true;
     /// <summary>
     /// 随机生成器先前状态
     /// </summary>
@@ -155,62 +198,86 @@ public class Summand_Data
     /// </summary>
     public bool Stop_Summand {get;set;} = false;
     /// <summary>
-    /// 权重
-    /// </summary>
-    public List<int> Summand_weight {get;set;} = new();
-    /// <summary>
     /// 获取权重排列
     /// </summary>
     /// <returns></returns>
-    public async Task<System.Collections.Generic.Dictionary<List<uint>,List<Save.ObjectID>>> Get_Weight()
+    public void Get_Weight()
     {
-        List<Save.ObjectID> ObjiDs = new();
-        List<uint> Weight = new();
-        foreach(var D in Summand_IDs)
+        foreach(List<Save.ObjectID> Ids in Summand_IDs)
         {
-            foreach(var ID in D)
+            foreach(Save.ObjectID ID in Ids)
             {
-                if (!ObjiDs.Contains(ID))
+                if (!Save.ObjectID.has_Object(Summand_Weight_Object, ID))
                 {
-                    ObjiDs.Add(ID);
-                    Weight.Add(ID.Weight);
+                    Summand_Weight_Object.Add(ID);
+                    int ArrayIndex = Object_List.Get_Index(ID);
+                    Object_List GetInstances_Object_List = Get_GlobalNode.object_List;
+                    Object_weights.Add(GetInstances_Object_List.Object_Weight[ArrayIndex]);
+                    Object_Price.Add(GetInstances_Object_List.Object_Price[ArrayIndex]);
                 }
             }
         }
-        bool OK = false;
-        while (!OK)
+        DEBUG.Info.Print($"Weight:OK Price:{Object_Price.Count} Weights:{Object_weights.Count} Objects:{Summand_Weight_Object.Count}");
+    }
+    /// <summary>
+    /// 获取可购买权重
+    /// </summary>
+    /// <returns>索引数组</returns>
+    public List<int> Get_Canbuy()
+    {
+        List<int> Indexs = new();
+        for(int i = 0;i < Object_Price.Count; i++)
         {
-            List<Save.ObjectID> objects = new();
-            int OKNumber = 0;
-            for(uint s = 0; s < (uint)ObjiDs.Count - 1;s++)
+            if (Object_Price[i] <= Balance)
             {
-                if ((uint)ObjiDs.Count >= 2){
-                    Save.ObjectID objectID = null;
-                    if (ObjiDs[(int)s].Weight > ObjiDs[(int)s + 1].Weight)
-                    {
-                        objectID = ObjiDs[(int)s + 1];
-                    }
-                    else
-                    {
-                        OKNumber += 1;
-                        objectID = ObjiDs[(int)s];
-                        DEBUG.Info.Print("检查排序:",OKNumber);
-                    }
-                    objects.Add(objectID);
-                }
-                else
-                {
-                    OK = true;
-                }
+                Indexs.Add(i);
             }
-            if (OKNumber >= ObjiDs.Count - 2)
-            {
-                OK = true;
-            }
-            await Task.Delay(1);
         }
-        DEBUG.Info.Print("完成权重分配");
-        return new Dictionary<List<uint>, List<Save.ObjectID>>();
+        return Indexs;
+    }
+    /// <summary>
+    /// 购买ID
+    /// </summary>
+    /// <returns></returns>
+    public Save.ObjectID buyID(List<int> Indexs)
+    {
+        if (Indexs is null){return null;}
+        if (Indexs.Count <= 0){return null;}
+        if (Indexs.Count == 1)
+        {
+            Balance -= Object_Price[Indexs[0]];
+            return Summand_Weight_Object[Indexs[0]];
+        }
+        List<uint> weights = new();
+        uint MAXWeight = 0;
+        uint GetWeight = 0;
+        foreach(int Index in Indexs)
+        {
+            MAXWeight += Object_weights[Index];
+            weights.Add(MAXWeight);
+        }
+        GetWeight = (uint)random.RandiRange(0,(int)MAXWeight);
+        bool FindIng = true;
+        int getindex = 0;
+        while (FindIng)
+        {
+            if (GetWeight >= weights[getindex])
+            {
+                getindex += 1;
+                if (getindex >= weights.Count)
+                {
+                    FindIng = false;
+                }
+            }
+            else
+            {
+                FindIng = false;
+            }
+        }
+        int GetObjectIndex = Indexs[getindex];
+        GD.Print("11516546:",Object_Price[GetObjectIndex]);
+        Balance -= Object_Price[GetObjectIndex];
+        return Summand_Weight_Object[GetObjectIndex];
     }
     /// <summary>
     /// 在在场怪物表中移除指定怪物
@@ -232,6 +299,7 @@ public class Summand_Data
         Summand_IDs.Add(waveData.Add_ID);
         DEBUG.Info.Print(waveData.Add_ID.Count);
         Summand_Number.Add(waveData.Number);
+        Weight_Array.Add(waveData.Weight_Summand);
         WaveTags.Add(waveData.waveTag);
         Is_Wave.Add(waveData.IsWave);
         OffsetIndexs.Add(waveData.Summand_OffsetIndex);
@@ -259,6 +327,7 @@ public class Summand_Data
         Max_Summand_Number = Summand_Number[Index];
         Summand_List = Summand_IDs[Index];
         Current_Array_Index = Array_Indexs[Index];
+        Weight_Spawn = Weight_Array[Index];
         Current_Summand_OffsetIndex = OffsetIndexs[Index];
         if (Index >= Summand_IDs.Count - 1)
         {
@@ -345,7 +414,7 @@ public class Summand_Data
         /// </summary>
         public List<Save.ObjectID> Add_ID;
         /// <summary>
-        /// 生成数量
+        /// 生成数量,在开启权重生成时将变为余额使用
         /// </summary>
         public int Number = 0;
         /// <summary>
@@ -372,5 +441,9 @@ public class Summand_Data
         /// 进入下一波计时
         /// </summary>
         public float Next_Wave_Timer = -1;
+        /// <summary>
+        /// 根据权重生成
+        /// </summary>
+        public bool Weight_Summand = false;
     }
 }

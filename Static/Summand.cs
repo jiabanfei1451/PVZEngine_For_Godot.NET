@@ -54,20 +54,41 @@ public static class Summand
         Godot.Vector2 Summand_Offset = Level_Script.Level_Object.LawnSummandData[Array_Index].Lawn_Spawn_Offect;
         System.Random Ran = new System.Random();
         set_Timer();
+        if (Data.Weight_Spawn){
+            Data.Balance += (uint)Number;
+        }
         if (Data.Summand_ing == false)
         {
             Data.Max_Summand_Number = Number;
             Data.Current_Summand_Number = 0;
             Data.Summand_ing = true;
-            while (Data.Current_Summand_Number < Data.Max_Summand_Number)
+            Data.CanBuy = true;
+            if (Data.ReGetWeight)
+            {
+                Data.ReGetWeight = false;
+                Data.Get_Weight();
+            }
+            while ((Data.Current_Summand_Number < Data.Max_Summand_Number && !Data.Weight_Spawn) || (Data.CanBuy && Data.Weight_Spawn))
             {
                 if (Data.Present_Object.Count < 50 && !Data.Stop_Summand)
                 {
                     // 随机获取场景
                     int Temp_Count = Data.Summand_List.Count - 1;
                     Save.ObjectID Random_Get = null;
-                    Random_Get = Data.Summand_List[Ran.Next(0,Temp_Count)]; 
                     PackedScene GetPacked = null;
+                    if (!Data.Weight_Spawn){
+                        Random_Get = Data.Summand_List[Ran.Next(0,Temp_Count)];
+                    }
+                    else
+                    {
+                        List<int> GetCanButList = Data.Get_Canbuy();
+                        if (GetCanButList.Count == 0)
+                        {
+                            Data.CanBuy = false;
+                            break;
+                        }
+                        Random_Get = Data.buyID(GetCanButList);
+                    }
                     if (!(Random_Get is null)){
                         GetPacked = Object_List.Get_Packed(Random_Get);
                     }
@@ -172,6 +193,7 @@ public static class Summand
         if (Data.Present_Object.Count <= 0 || Data.Await_Next_Wave_Timer <= 0){
             if (Data.Current_Summand_Value <= Data.Max_Summand_Value - 1 && Data.Summand_ing == false){
                 Data.Get_Wave(Data.Current_Summand_Value);
+                GD.Print(Data.Weight_Array);
                 Summand_Object(Data.Max_Summand_Number);
                 Data.Current_Summand_Number = 0;
                 Data.Current_Summand_Value += 1;

@@ -703,6 +703,7 @@ public partial class Level_Master_Script : Node2D{
 					case 0:
 						Get_Node = new Node2D();
 						Get_Node.Name = Node_Index[Name_Index];
+						((Node2D)Get_Node).YSortEnabled = true;
 						AddChild(Get_Node);
 						NodeData.Add_Node(Get_Node,Node_Index[Name_Index]);
 						break;
