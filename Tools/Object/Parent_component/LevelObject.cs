@@ -6,6 +6,7 @@ using PVZEngine.Static;
 using PVZEngine.Static.Default;
 namespace PVZEngine.Object.Module;
 [Icon("uid://5pmb3whr0b70")]
+[GlobalClass]
 /// <summary>
 /// 用于器械，怪物BOSS在关卡内的整体数据
 /// <para>

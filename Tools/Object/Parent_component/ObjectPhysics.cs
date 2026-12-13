@@ -6,6 +6,7 @@ using PVZEngine.Effect;
 using PVZEngine.Module;
 namespace PVZEngine.Object.Module;
 [Icon("uid://dwrrtr5iyf6yq")]
+[GlobalClass]
 public partial class ObjectPhysics : Node2D
 {
     /// <summary>

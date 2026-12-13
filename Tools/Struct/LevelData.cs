@@ -10,9 +10,13 @@ public class LevelData()
 	/// </summary>
 	public int LevelID {get;set;} = 0;
 	/// <summary>
+	/// 关卡附属名称
+	/// </summary>
+	public String Level {get;set;} = "第一天";
+	/// <summary>
 	/// 关卡名称
 	/// </summary>
-	public String Level_Name {get;set;} = "第一天";
+	public String Level_Name {get;set;} = "Test";
 	public bool Card_Drag {get;set;} = false;
 	/// <summary>
 	/// 器械能

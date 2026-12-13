@@ -2,6 +2,7 @@ using System;
 using Godot;
 
 namespace PVZEngine.Object.Module;
+[GlobalClass]
 /// <summary>
 /// 射弹基础数据类型
 /// </summary>

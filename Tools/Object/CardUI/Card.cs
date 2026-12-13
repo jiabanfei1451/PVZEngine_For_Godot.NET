@@ -64,7 +64,13 @@ public partial class Card : Control
 	/// 卡槽索引，用于索引放置该卡槽放置的器械
 	/// </summary>
 	[Export] public int Card_Index = -1;
-	int Current_Card_Index = -1;
+	/// <summary>
+	/// 当前卡槽索引
+	/// </summary>
+	public int Current_Card_Index = -1;
+	/// <summary>
+	/// 消耗
+	/// </summary>
 	[Export] public int Sonsume = 0;
 	/// <summary>
 	/// 选定卡分身模式的物体 仅在Selected_Card模式可以使用
@@ -136,6 +142,18 @@ public partial class Card : Control
 		base._ExitTree();
 		Stop_While = true;
 	}
+	/// <summary>
+	/// 生成卡槽
+	/// </summary>
+	public static Card SpawnCard(int Index)
+	{
+		PackedScene CardScene = ResourceScene.LoadScene("uid://c2y62prxcbege");
+
+		Card cardObject = CardScene.Instantiate<Card>();
+		cardObject.Card_Index = Get_GlobalNode.Get_Card_Data().Obtained_Data[Index];
+		
+		return cardObject;
+	}
 	public override void _Input(InputEvent @event) {
 		base._Input(@event);
 		if (Card_Mode != Mode.Gameing){return;}
@@ -184,9 +202,41 @@ public partial class Card : Control
 		GetNode<Label>("Reduce").Text = Data.Sonsume.ToString();
 	}
 	/// <summary>
+	/// 选卡模式下的初始化
+	/// </summary>
+	public void This_Selected_Card_Ready()
+	{
+		Mode_Data = new ModeObject();
+		Mode_Data.Selected_Card_Mode = new ModeObject.Selected_Card();
+		GetNode<Control>("Cilp_Node").GetNode<ColorRect>("CD").Scale = new Godot.Vector2(1,0);
+	}
+	/// <summary>
+	/// 已被选择的初始化
+	/// </summary>
+	public async void This_Is_Selected_Card()
+	{
+		Modulate = new Color(0,0,0,0.01f);
+		Mode_Data.gameing_Mode = new ModeObject.Gameing();
+		Mode_Data.gameing_Mode.Card_Data = Card_Data.Get_CardData(Card_Index);
+		DEBUG.Info.Print(Mode_Data.gameing_Mode.Card_Data);
+		CreateTween().TweenProperty(this,new NodePath(Control.PropertyName.Modulate),new Color(1,1,1,1),0.5f).SetTrans(Tween.TransitionType.Sine);			
+		while (!Stop_While && this != null){
+			if (Cheak.is_null<Card>(this)){return;}
+			if (Temp_Tween != null){
+				Temp_Tween.Kill();
+				Temp_Tween = null;
+			}
+			if (Cheak.is_null<Tween>(Temp_Tween)){
+				Temp_Tween = CreateTween();
+				Temp_Tween.TweenProperty(this,new NodePath(Control.PropertyName.GlobalPosition),Get_Parent_Object().GetChild<Control>(0).GetChild<Control>(0).GetChild<Control>(Get_GlobalNode.Get_Card_Data(GetTree()).Get_Card_Index(this)).GlobalPosition,Easing_Time);
+			}
+			await Task.Delay(1000 / 60);
+		}
+	}
+	/// <summary>
 	/// 节点初始化
 	/// </summary>
-	public async void This_Ready()
+	public void This_Ready()
 	{
 		Reset_Texture();
 		GetNode<TouchPad>("Texture/TouchPad").Button_Pressedvoid += touchpressed;
@@ -200,29 +250,11 @@ public partial class Card : Control
 		switch (Card_Mode){
 		//选卡模式
 		case Mode.Selected_Card:
-			Mode_Data = new ModeObject();
-			Mode_Data.Selected_Card_Mode = new ModeObject.Selected_Card();
-			GetNode<Control>("Cilp_Node").GetNode<ColorRect>("CD").Scale = new Godot.Vector2(1,0);
+			This_Selected_Card_Ready();
 			break;
 		//选卡分身模式
 		case Mode.is_Seleceed_Card:
-			Modulate = new Color(0,0,0,0.01f);
-			Mode_Data.gameing_Mode = new ModeObject.Gameing();
-			Mode_Data.gameing_Mode.Card_Data = Card_Data.Get_CardData(Card_Index);
-			DEBUG.Info.Print(Mode_Data.gameing_Mode.Card_Data);
-			CreateTween().TweenProperty(this,new NodePath(Control.PropertyName.Modulate),new Color(1,1,1,1),0.5f).SetTrans(Tween.TransitionType.Sine);			
-			while (!Stop_While && this != null){
-				if (Cheak.is_null<Card>(this)){return;}
-				if (Temp_Tween != null){
-					Temp_Tween.Kill();
-					Temp_Tween = null;
-				}
-				if (Cheak.is_null<Tween>(Temp_Tween)){
-					Temp_Tween = CreateTween();
-					Temp_Tween.TweenProperty(this,new NodePath(Control.PropertyName.GlobalPosition),Get_Parent_Object().GetChild<Control>(0).GetChild<Control>(0).GetChild<Control>(Get_GlobalNode.Get_Card_Data(GetTree()).Get_Card_Index(this)).GlobalPosition,Easing_Time);
-				}
-				await Task.Delay(1000 / 60);
-			}
+			This_Is_Selected_Card();
 			break;
 		}
 	}
@@ -238,16 +270,16 @@ public partial class Card : Control
 					var Temp = Start_CD();
 				}
 				if (Current_Card_Index != Card_Index)
-					{
-						GetNode<Control>("Cilp_Node").Visible =true;	
-						Current_Card_Index = Card_Index;
-						Sonsume = Card_Data.Get_CardData(Card_Index).Sonsume;
-					}
+				{
+					GetNode<Control>("Cilp_Node").Visible =true;	
+					Current_Card_Index = Card_Index;
+					Sonsume = Card_Data.Get_CardData(Card_Index).Sonsume;
+				}
 				if (Selected_Index == -1)
-					{
-						Selected_Index = Get_GlobalNode.Get_Card_Data(GetTree()).Get_Card_Index(this);
-						Info.Print("数组索引:",Selected_Index," 取值:",Get_GlobalNode.Get_Card_Data(GetTree()).Selected_CD[Selected_Index]);
-					}
+				{
+					Selected_Index = Get_GlobalNode.Get_Card_Data(GetTree()).Get_Card_Index(this);
+					Info.Print("数组索引:",Selected_Index," 取值:",Get_GlobalNode.Get_Card_Data(GetTree()).Selected_CD[Selected_Index]);
+				}
 				if (Get_GlobalNode.Get_Card_Data(GetTree()).Selected_raw_Object == this)
 				{
 					Modulate = new Color(0.5f,0.5f,0.5f,1);
@@ -317,48 +349,71 @@ public partial class Card : Control
 		}
 	}
 	/// <summary>
+	/// 生成选中的自身
+	/// </summary>
+	/// <returns></returns>
+	public static Card Spawn_Selected_This()
+	{
+		PackedScene Temp_Scene = ResourceScene.LoadScene("uid://c2y62prxcbege");
+		Card Temp_Card = Temp_Scene.Instantiate<Card>();
+		Temp_Card.Card_Mode = Mode.is_Seleceed_Card;
+		Temp_Card.Mode_Data = new ModeObject();
+		Temp_Card.Mode_Data.is_Selected_Card_Mode = new ModeObject.Is_Selected_Card();
+		Temp_Card.Scale = new Godot.Vector2(0.4f,0.4f);
+		return Temp_Card;
+	}
+	/// <summary>
+	/// 选卡状态的点击
+	/// </summary>
+	public void This_Selected_Pressed()
+	{
+		if (GlobalPosition.Y < 80){return;}
+			// 选定状态
+			if (Cheak.is_null<Card>(Mode_Data.Selected_Card_Mode.is_Selected_Card_Object)){
+				if (Get_GlobalNode.Get_Card_Data(GetTree()).Get_Selected_Card_Len() > PlayerData.Savedata.Card_Quantity - 1){return;}
+				Card Temp_Card = Spawn_Selected_This();
+				Temp_Card.Mode_Data.is_Selected_Card_Mode.Parent_Object = this;
+				Temp_Card.Card_Index = Card_Index;
+				Temp_Card.GlobalPosition = GlobalPosition;
+				Get_Parent_Object().GetNode<Control>("Card").AddChild(Temp_Card);
+				Mode_Data.Selected_Card_Mode.is_Selected_Card_Object = Temp_Card;
+				CreateTween().TweenProperty(this,new NodePath(Control.PropertyName.Modulate),new Color(0.5f,0.5f,0.5f,1),0.5).SetTrans(Tween.TransitionType.Sine);
+				Get_GlobalNode.Get_Card_Data(GetTree()).Add_Card_Index(Temp_Card);
+				Temp_Card.GlobalPosition = GlobalPosition;
+			}
+			else
+			{
+				Info.Print(Mode_Data.Selected_Card_Mode.is_Selected_Card_Object);
+			}
+	}
+	/// <summary>
+	/// 被选时的点击
+	/// </summary>
+	public async void This_Is_Selected_Pressed()
+	{
+		if(Selected == false){
+			Selected = true;
+			Tween t = CreateTween();
+			Tween d = CreateTween();
+			Get_GlobalNode.Get_Card_Data(GetTree()).Remove_Card_Index(this);
+			t.TweenProperty(this,new NodePath(Control.PropertyName.Modulate),new Color(0,0,0,0.01f),0.5).SetTrans(Tween.TransitionType.Sine);
+			d.TweenProperty(this.Mode_Data.is_Selected_Card_Mode.Parent_Object,new NodePath(Control.PropertyName.Modulate),new Color(1,1,1,1),0.5).SetTrans(Tween.TransitionType.Sine);
+			await ToSignal(t,Tween.SignalName.Finished);
+			Mode_Data.is_Selected_Card_Mode.Parent_Object.Mode_Data.Selected_Card_Mode.is_Selected_Card_Object = null;
+			QueueFree();
+		}
+	}
+	/// <summary>
 	/// 触摸点击时
 	/// </summary>
-	public async void touchpressed()
+	public void touchpressed()
 	{
 		switch (Card_Mode){
 			case Mode.Selected_Card:
-				if (GlobalPosition.Y < 80){return;}
-				// 选定状态
-				if (Cheak.is_null<Card>(Mode_Data.Selected_Card_Mode.is_Selected_Card_Object)){
-					if (Get_GlobalNode.Get_Card_Data(GetTree()).Get_Selected_Card_Len() > PlayerData.Savedata.Card_Quantity - 1){return;}
-					PackedScene Temp_Scene = ResourceScene.LoadScene("uid://c2y62prxcbege");
-					Card Temp_Card = Temp_Scene.Instantiate<Card>();
-					Temp_Card.Card_Mode = Mode.is_Seleceed_Card;
-					Temp_Card.Mode_Data = new ModeObject();
-					Temp_Card.Mode_Data.is_Selected_Card_Mode = new ModeObject.Is_Selected_Card();
-					Temp_Card.Mode_Data.is_Selected_Card_Mode.Parent_Object = this;
-					Temp_Card.Scale = new Godot.Vector2(0.4f,0.4f);
-					Temp_Card.Card_Index = Card_Index;
-					Temp_Card.GlobalPosition = GlobalPosition;
-					Get_Parent_Object().GetNode<Control>("Card").AddChild(Temp_Card);
-					Mode_Data.Selected_Card_Mode.is_Selected_Card_Object = Temp_Card;
-					CreateTween().TweenProperty(this,new NodePath(Control.PropertyName.Modulate),new Color(0.5f,0.5f,0.5f,1),0.5).SetTrans(Tween.TransitionType.Sine);
-					Get_GlobalNode.Get_Card_Data(GetTree()).Add_Card_Index(Temp_Card);
-					Temp_Card.GlobalPosition = GlobalPosition;
-				}
-				else
-				{
-					Info.Print(Mode_Data.Selected_Card_Mode.is_Selected_Card_Object);
-				}
+				This_Selected_Pressed();
 				break;
 			case Mode.is_Seleceed_Card:
-				if(Selected == false){
-					Selected = true;
-					Tween t = CreateTween();
-					Tween d = CreateTween();
-					Get_GlobalNode.Get_Card_Data(GetTree()).Remove_Card_Index(this);
-					t.TweenProperty(this,new NodePath(Control.PropertyName.Modulate),new Color(0,0,0,0.01f),0.5).SetTrans(Tween.TransitionType.Sine);
-					d.TweenProperty(this.Mode_Data.is_Selected_Card_Mode.Parent_Object,new NodePath(Control.PropertyName.Modulate),new Color(1,1,1,1),0.5).SetTrans(Tween.TransitionType.Sine);
-					await ToSignal(t,Tween.SignalName.Finished);
-					Mode_Data.is_Selected_Card_Mode.Parent_Object.Mode_Data.Selected_Card_Mode.is_Selected_Card_Object = null;
-					QueueFree();
-				}
+				This_Is_Selected_Pressed();
 				break;
 		}
 	}

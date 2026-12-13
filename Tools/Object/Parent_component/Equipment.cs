@@ -9,6 +9,7 @@ namespace PVZEngine.Object.Module;
 /// 器械组件
 /// </summary>
 [Icon("uid://cs87xcexy6nl7")]
+[GlobalClass]
 public partial class Equipment : LevelObject
 {
     /// <summary>

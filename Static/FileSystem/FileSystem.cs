@@ -179,4 +179,24 @@ public static class FileSystem
         byte[] WriteByte = Encoding.UTF8.GetBytes(WriteText);
         fileStream.Write(WriteByte);
     }
+    public static class Path
+    {
+        public static String GetdataPath(String Level = "Level")
+        {
+            if (Level == "Level"){
+                return ProjectSettings.GlobalizePath("res://data/Level_data/");
+            }
+            return "";
+        }
+        public static string GetAllfileAbsPath(String Path)
+        {
+            var P = DirAccess.GetFilesAt(Path);
+            
+            foreach (string filepath in P)
+            {
+                GD.Print(filepath);
+            }
+            return "";
+        }
+    }
 }
