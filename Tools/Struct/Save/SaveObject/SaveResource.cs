@@ -41,15 +41,19 @@ public partial class SaveResource : Resource
             }
         }
     }
+    // 当前改动行由GLM 5.3 Flash 改动原因: signal字段是Godot.Signal结构体变体而非字符串,需As<Godot.Signal>().Name取信号名,
+    // 否则解析为空导致断开/还原失败(报"Disconnecting nonexistent signal ''")、持久连接实际未被断开,读档仍会重复连接
     static void Collect_Persistent(Node Node, List<(Node Source, StringName Signal, Callable Callable)> List)
     {
         foreach (Godot.Collections.Dictionary Connection in Node.GetIncomingConnections())
         {
             long Flags = Connection["flags"].AsInt64();
-            if ((Flags & (long)Node.ConnectFlags.Persist) != 0)
-            {
-                List.Add((Node, Connection["signal"].AsStringName(), Connection["callable"].As<Callable>()));
-            }
+            if ((Flags & (long)Node.ConnectFlags.Persist) == 0){continue;}
+            // signal字段是Godot.Signal结构体变体，通过As<Godot.Signal>().Name取信号名
+            Godot.Signal SignalInfo = Connection["signal"].As<Godot.Signal>();
+            StringName SignalName = SignalInfo.Name;
+            if (SignalName == null || SignalName.IsEmpty){continue;}
+            List.Add((Node, SignalName, Connection["callable"].As<Callable>()));
         }
         foreach (Node Child in Node.GetChildren())
         {
