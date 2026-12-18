@@ -7,7 +7,9 @@ using DEBUG;
 using System;
 using PVZEngine.Enum;
 using PVZEngine.Data;
+
 namespace PVZEngine.UI{
+[GlobalClass]
 /// <summary>
 /// 卡槽
 /// </summary>
@@ -75,7 +77,7 @@ public partial class Card : Control
 	/// <summary>
 	/// 选定卡分身模式的物体 仅在Selected_Card模式可以使用
 	/// </summary>
-	public ModeObject Mode_Data = null;
+	[Export] public ModeObject Mode_Data = null;
 	/// <summary>
 	/// 冷却中
 	/// </summary>
@@ -207,7 +209,7 @@ public partial class Card : Control
 	public void This_Selected_Card_Ready()
 	{
 		Mode_Data = new ModeObject();
-		Mode_Data.Selected_Card_Mode = new ModeObject.Selected_Card();
+		Mode_Data.Selected_Card_Mode = new Selected_Card();
 		GetNode<Control>("Cilp_Node").GetNode<ColorRect>("CD").Scale = new Godot.Vector2(1,0);
 	}
 	/// <summary>
@@ -216,9 +218,13 @@ public partial class Card : Control
 	public async void This_Is_Selected_Card()
 	{
 		Modulate = new Color(0,0,0,0.01f);
-		Mode_Data.gameing_Mode = new ModeObject.Gameing();
+		if (Mode_Data is null)
+		{
+			Mode_Data = new();
+		}
+		Mode_Data.gameing_Mode = new Gameing();
 		Mode_Data.gameing_Mode.Card_Data = Card_Data.Get_CardData(Card_Index);
-		DEBUG.Info.Print(Mode_Data.gameing_Mode.Card_Data);
+		DEBUG.Info.Print(Mode_Data.gameing_Mode.Card_Data.Scene is null);
 		CreateTween().TweenProperty(this,new NodePath(Control.PropertyName.Modulate),new Color(1,1,1,1),0.5f).SetTrans(Tween.TransitionType.Sine);			
 		while (!Stop_While && this != null){
 			if (Cheak.is_null<Card>(this)){return;}
@@ -358,7 +364,7 @@ public partial class Card : Control
 		Card Temp_Card = Temp_Scene.Instantiate<Card>();
 		Temp_Card.Card_Mode = Mode.is_Seleceed_Card;
 		Temp_Card.Mode_Data = new ModeObject();
-		Temp_Card.Mode_Data.is_Selected_Card_Mode = new ModeObject.Is_Selected_Card();
+		Temp_Card.Mode_Data.is_Selected_Card_Mode = new Is_Selected_Card();
 		Temp_Card.Scale = new Godot.Vector2(0.4f,0.4f);
 		return Temp_Card;
 	}
@@ -397,7 +403,11 @@ public partial class Card : Control
 			Tween d = CreateTween();
 			Get_GlobalNode.Get_Card_Data(GetTree()).Remove_Card_Index(this);
 			t.TweenProperty(this,new NodePath(Control.PropertyName.Modulate),new Color(0,0,0,0.01f),0.5).SetTrans(Tween.TransitionType.Sine);
-			d.TweenProperty(this.Mode_Data.is_Selected_Card_Mode.Parent_Object,new NodePath(Control.PropertyName.Modulate),new Color(1,1,1,1),0.5).SetTrans(Tween.TransitionType.Sine);
+			if(!(Mode_Data.is_Selected_Card_Mode is null)){
+				if (!(Mode_Data.is_Selected_Card_Mode.Parent_Object is null)){
+					d.TweenProperty(this.Mode_Data.is_Selected_Card_Mode.Parent_Object,new NodePath(Control.PropertyName.Modulate),new Color(1,1,1,1),0.5).SetTrans(Tween.TransitionType.Sine);
+				}
+			}
 			await ToSignal(t,Tween.SignalName.Finished);
 			Mode_Data.is_Selected_Card_Mode.Parent_Object.Mode_Data.Selected_Card_Mode.is_Selected_Card_Object = null;
 			QueueFree();
@@ -505,53 +515,7 @@ public partial class Card : Control
 		return (CanvasLayer)getnode;
 	}
 	}
-	/// <summary>
-	/// 模式实例
-	/// </summary>
-	public class ModeObject(){
-		#region Data
-		/// <summary>
-		/// 处于分身模式下的卡槽数据实例
-		/// </summary>
-		public Is_Selected_Card is_Selected_Card_Mode = null;
-		/// <summary>
-		/// 选卡模式下的卡槽数据实例
-		/// </summary>
-		public Selected_Card Selected_Card_Mode = null;
-		/// <summary>
-		/// 游戏中的卡槽数据
-		/// </summary>
-		public Gameing gameing_Mode = null;
-		#endregion
-		
-		#region Class
-		/// <summary>
-		///处于分身模式下的卡槽数据
-		/// </summary>
-		public class Is_Selected_Card()
-		{
-			/// <summary>
-			/// 源父物体
-			/// </summary>
-			public Card Parent_Object = null;
-		}
-		/// <summary>
-		/// 选卡模式下的卡槽数据
-		/// </summary>
-		public class Selected_Card()
-		{
-			/// <summary>
-			/// 已实例化的处于分身模式下的卡槽数据
-			/// </summary>	
-			public Card is_Selected_Card_Object = null;
-		}
-		/// <summary>
-		/// 游戏中的卡槽数据
-		/// </summary>
-		public class Gameing()
-		{
-			public Data.GlobalData Card_Data;
-		}
-		#endregion
-	}
+	// 当前改动行由GLM 5.3 Flash 改动原因: 删除此处原本嵌在Card.cs里的ModeObject/Is_Selected_Card/Selected_Card/Gameing四个类定义。
+	// Godot Mono要求脚本类必须是与文件同名的顶层类,否则运行时是无路径脚本,SaveCardData打包卡片时会被内嵌进存档,
+	// 读档时报"Cannot instantiate C# script"。四个类已移至同目录独立文件
 }

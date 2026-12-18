@@ -12,14 +12,17 @@ public partial class SaveGame : Resource
     [Export] public SaveLawnData lawnData {get;set;} = new();
     public Summand_Data SummandData {get;set;} = new();
     public LevelData LevelConfig {get;set;} = new();
+    [Export] public SaveCardData CardData {get;set;} = new();
     public void SaveLevel()
     {
+        CardData.Save();
         lawnData.Save();
         MonsterData.Save();
         Summand.Data.Save_Random();
     }
     public void LoadLevel()
     {
+        CardData.Load();
         lawnData.Load();
         MonsterData.Load();
         Summand.Data.Load_Random();

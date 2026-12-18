@@ -51,7 +51,7 @@ public partial class Card_Data : Node
 	/// <summary>
 	/// 选卡物体原数据
 	/// </summary>
-	[Export] public Godot.Collections.Array Selected = [new Node(),new Node(),new Node(),new Node(),new Node(),new Node(),new Node(),new Node(),new Node(),new Node()];
+	[Export] public Godot.Collections.Array<Control> Selected = [];
 	/// <summary>
 	/// 选择卡的原数据
 	/// </summary>
@@ -238,7 +238,7 @@ public partial class Card_Data : Node
 	/// </summary>
 	public void arrange_Card()
 	{
-		Godot.Collections.Array variants = [];
+		Godot.Collections.Array<Control> variants = [];
 		foreach (Control node in Selected)
 		{
 			if (!Cheak.is_null<Control>(node))

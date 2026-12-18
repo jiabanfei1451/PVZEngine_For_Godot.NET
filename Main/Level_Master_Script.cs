@@ -16,6 +16,7 @@ using System.Collections.Generic;
 using MVZ2.Object.Interactive_Objects;
 
 namespace PVZEngine;
+[GlobalClass]
 /// <summary>
 /// 关卡主脚本
 /// </summary>

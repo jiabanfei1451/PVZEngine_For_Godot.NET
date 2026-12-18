@@ -108,7 +108,7 @@ public partial class ObjectPhysics : Node2D
     /// <summary>
     /// 阴影
     /// </summary>
-    [Export] public Node2D Shadow = null;
+    public Node2D Shadow = null;
     /// <summary>
     /// 阴影尺寸乘积
     /// </summary>

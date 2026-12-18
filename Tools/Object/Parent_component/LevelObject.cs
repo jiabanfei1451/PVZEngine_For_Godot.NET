@@ -122,7 +122,7 @@ public partial class LevelObject : PVZEngine.Object.Module.ObjectPhysics
     /// <summary>
     /// 已检测到的object
     /// </summary>
-    [Export] public Godot.Collections.Array<LevelObject> Current_detection_object = new Godot.Collections.Array<LevelObject>(){};
+    public Godot.Collections.Array<LevelObject> Current_detection_object = new Godot.Collections.Array<LevelObject>(){};
     /// <summary>
     /// 检测阵营
     /// </summary>
@@ -188,11 +188,11 @@ public partial class LevelObject : PVZEngine.Object.Module.ObjectPhysics
             Info.ERROR(Info.ERROR_Info.Invalid_method);
             return;
         }
-        Area.Monitoring = false;
-        Area.Monitorable = false;
+        Area.SetDeferred("monitoring",false);
+        Area.SetDeferred("monitorable",false);
         await ToSignal(GetTree().CreateTimer(0.05),SceneTreeTimer.SignalName.Timeout);
-        Area.Monitoring = true;
-        Area.Monitorable = true;
+        Area.SetDeferred("monitoring",true);
+        Area.SetDeferred("monitorable",true);
     }
     /// <summary>
     /// 移除空物体
@@ -252,6 +252,7 @@ public partial class LevelObject : PVZEngine.Object.Module.ObjectPhysics
         if (node is LevelObject && node != this)
         {
             if (!((LevelObject)node).Enable || !((LevelObject)node).Enable_Health){return;}
+            
             bool Cheak = Game.Cheak.CheakGroup.Cheak_Object_Group(node,detection_Group,Exclude_Group);
             if (!Cheak){return;}
             if (!Cheak_HeightLevel((ObjectPhysics)node)){return;}

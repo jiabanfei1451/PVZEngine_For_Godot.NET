@@ -1,39 +1,44 @@
 using Godot;
+using PVZEngine.Data;
+using PVZEngine.Static;
 using PVZEngine.UI;
 namespace PVZEngine.Save;
-
-public struct SaveCardData(){
-	/// <summary>
-	/// 卡槽在选定数据中的索引
-	/// </summary>
-    public int Selected_Index {get;set;} = -1;
-	/// <summary>
-	/// 卡槽索引，用于索引放置该卡槽放置的器械
-	/// </summary>
-    public int Card_Index {get;set;} = -1;
-    /// <summary>
-    /// 当前卡槽索引
-    /// </summary>
-	public int Current_Card_Index {get;set;} = -1;
-    /// <summary>
-    /// 冷却中
-    /// </summary>
-    public bool CDing {get;set;} = false;
-	/// <summary>
-	/// 最大冷却时间
-	/// </summary>
-    public float MAXCD_Time {get;set;} = 0;
-	/// <summary>
-	/// 冷却时间
-	/// </summary>
-    public float CD_Time {get;set;} = 0;
-    public void GetCardData(Card card)
+[GlobalClass]
+public partial class SaveCardData : Resource{
+    [Export] public Godot.Collections.Array<PackedScene> SaveCard = new();
+    
+    public void Save()
     {
-        Selected_Index = card.Selected_Index;
-        Card_Index = card.Card_Index;
-        Current_Card_Index = card.Current_Card_Index;
-        CDing = card.CDing;
-        MAXCD_Time = card.MAXCD_Time;
-        CD_Time = card.CD_Time;
+        Card_Data Data = Get_GlobalNode.Get_Card_Data();
+        foreach(var AddCard in Data.Selected)
+        {
+            if (AddCard is PVZEngine.UI.Card)
+            {
+                PackedScene scene = new();
+                scene.Pack(AddCard);
+                SaveCard.Add(scene);
+            }
+        }
+        DEBUG.Info.Print($"SaveEnd! SaveCount:{SaveCard.Count}");
+    }
+    public void Load()
+    {
+        Card_Data data = Get_GlobalNode.Get_Card_Data();
+        DEBUG.Info.Print($"Loading... SaveData:{SaveCard.Count}");
+        foreach(var Free_Object in data.Selected)
+        {
+            if (!(Free_Object is null)){
+                Free_Object.QueueFree();
+            }
+        }
+        data.Selected.Clear();
+        foreach(PackedScene Insitan in SaveCard)
+        {
+            DEBUG.Info.Print("Loading...");
+            Card NewCard = Insitan.Instantiate<Card>();
+            data.Selected.Add(NewCard);
+            NewCard.This_Is_Selected_Card();
+            NodeData.Get_Node<Control>("Card_Slot").AddChild(NewCard);
+        }
     }
 }
